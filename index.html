@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Interactive 3D model viewer with hand gesture controls and live video feed">
+  <title>GestureLens — 3D Hand Gesture Controller</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Loading Screen -->
+  <div id="loading-screen">
+    <div class="loader-content">
+      <div class="loader-ring">
+        <div class="ring-segment"></div>
+        <div class="ring-segment"></div>
+        <div class="ring-segment"></div>
+      </div>
+      <h2>GestureLens</h2>
+      <p id="loading-status">Initializing camera...</p>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app">
+    <!-- Video Background -->
+    <video id="webcam" autoplay playsinline muted></video>
+    <canvas id="hand-canvas"></canvas>
+
+    <!-- 3D Canvas Overlay -->
+    <canvas id="three-canvas"></canvas>
+
+    <!-- Top Bar -->
+    <header id="top-bar">
+      <div class="logo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5"/>
+          <path d="M2 12l10 5 10-5"/>
+        </svg>
+        <span>GestureLens</span>
+      </div>
+      <div class="controls-top">
+        <button id="btn-toggle-model" class="btn-icon" title="Change 3D Model">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+            <line x1="12" y1="22.08" x2="12" y2="12"/>
+          </svg>
+        </button>
+        <button id="btn-toggle-wireframe" class="btn-icon" title="Toggle Wireframe">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="12" y1="3" x2="12" y2="21"/>
+          </svg>
+        </button>
+        <button id="btn-record" class="btn-icon btn-record" title="Start Recording">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <circle cx="12" cy="12" r="4" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Gesture HUD -->
+    <div id="gesture-hud">
+      <div class="hud-item" id="hud-zoom">
+        <div class="hud-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            <line x1="11" y1="8" x2="11" y2="14"/>
+            <line x1="8" y1="11" x2="14" y2="11"/>
+          </svg>
+        </div>
+        <div class="hud-info">
+          <span class="hud-label">ZOOM</span>
+          <span class="hud-value" id="zoom-value">1.0x</span>
+        </div>
+        <div class="hud-bar">
+          <div class="hud-bar-fill" id="zoom-bar" style="width: 50%"></div>
+        </div>
+      </div>
+      <div class="hud-item" id="hud-rotation">
+        <div class="hud-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="1 4 1 10 7 10"/>
+            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+          </svg>
+        </div>
+        <div class="hud-info">
+          <span class="hud-label">ROTATE</span>
+          <span class="hud-value" id="rotation-value">0°</span>
+        </div>
+      </div>
+      <div class="hud-item" id="hud-gesture">
+        <div class="hud-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 11V6a2 2 0 0 0-4 0v5"/>
+            <path d="M14 10V4a2 2 0 0 0-4 0v6"/>
+            <path d="M10 10.5V6a2 2 0 0 0-4 0v8"/>
+            <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+          </svg>
+        </div>
+        <div class="hud-info">
+          <span class="hud-label">GESTURE</span>
+          <span class="hud-value" id="gesture-value">Waiting...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Instructions Panel -->
+    <div id="instructions-panel">
+      <div class="instruction">
+        <div class="instruction-icon pinch-icon">👌</div>
+        <div>
+          <strong>Pinch to Zoom</strong>
+          <p>Bring thumb & index finger together/apart</p>
+        </div>
+      </div>
+      <div class="instruction">
+        <div class="instruction-icon">✋</div>
+        <div>
+          <strong>Open Hand to Rotate</strong>
+          <p>Move your open hand to rotate the model</p>
+        </div>
+      </div>
+      <div class="instruction">
+        <div class="instruction-icon">✊</div>
+        <div>
+          <strong>Fist to Reset</strong>
+          <p>Make a fist to reset view</p>
+        </div>
+      </div>
+      <button id="btn-dismiss-instructions" class="btn-dismiss">Got it</button>
+    </div>
+
+    <!-- Model Selector -->
+    <div id="model-selector" class="hidden">
+      <h3>Select 3D Model</h3>
+      <div class="model-grid">
+        <button class="model-option active" data-model="torus-knot">
+          <div class="model-preview torus-knot-preview"></div>
+          <span>Torus Knot</span>
+        </button>
+        <button class="model-option" data-model="icosahedron">
+          <div class="model-preview icosahedron-preview"></div>
+          <span>Icosahedron</span>
+        </button>
+        <button class="model-option" data-model="octahedron">
+          <div class="model-preview octahedron-preview"></div>
+          <span>Octahedron</span>
+        </button>
+        <button class="model-option" data-model="dodecahedron">
+          <div class="model-preview dodecahedron-preview"></div>
+          <span>Dodecahedron</span>
+        </button>
+        <button class="model-option" data-model="sphere">
+          <div class="model-preview sphere-preview"></div>
+          <span>Sphere</span>
+        </button>
+        <button class="model-option" data-model="cube">
+          <div class="model-preview cube-preview"></div>
+          <span>Cube</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Recording indicator -->
+    <div id="recording-indicator" class="hidden">
+      <span class="rec-dot"></span>
+      <span>REC</span>
+      <span id="rec-timer">00:00</span>
+    </div>
+
+    <!-- FPS Counter -->
+    <div id="fps-counter">
+      <span id="fps-value">60</span> FPS
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
